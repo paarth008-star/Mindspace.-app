@@ -1,12 +1,60 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import App from '../App';
+import {
+  restoreSession,
+  signIn,
+  signOut,
+  signUp,
+} from '../src/auth/authService';
+import type { AuthUser } from '../src/auth/authService';
+import { loadAppState, saveAppState } from '../src/database/appState';
 
-describe('MINDSPACE Stage 1', () => {
+jest.mock('../src/auth/authService', () => ({
+  restoreSession: jest.fn(),
+  signIn: jest.fn(),
+  signOut: jest.fn(),
+  signUp: jest.fn(),
+}));
+
+jest.mock('../src/database/appState', () => ({
+  loadAppState: jest.fn(),
+  saveAppState: jest.fn(),
+}));
+
+const mockRestoreSession = restoreSession as jest.MockedFunction<typeof restoreSession>;
+const mockSignIn = signIn as jest.MockedFunction<typeof signIn>;
+const mockSignOut = signOut as jest.MockedFunction<typeof signOut>;
+const mockSignUp = signUp as jest.MockedFunction<typeof signUp>;
+const mockLoadAppState = loadAppState as jest.MockedFunction<typeof loadAppState>;
+const mockSaveAppState = saveAppState as jest.MockedFunction<typeof saveAppState>;
+
+const testUser: AuthUser = {
+  id: 'user-1',
+  email: 'explorer@example.com',
+  displayName: 'Explorer',
+};
+
+async function renderAuthenticatedApp() {
+  const screen = render(<App />);
+  await waitFor(() => expect(screen.getByTestId('home-screen')).toBeTruthy());
+  return screen;
+}
+
+describe('MINDSPACE', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockRestoreSession.mockResolvedValue(testUser);
+    mockSignIn.mockResolvedValue(testUser);
+    mockSignOut.mockResolvedValue(undefined);
+    mockSignUp.mockResolvedValue(testUser);
+    mockLoadAppState.mockResolvedValue(null);
+    mockSaveAppState.mockResolvedValue(undefined);
+  });
+
   it('navigates to missions and checks off a mission', async () => {
-    const screen = render(<App />);
+    const screen = await renderAuthenticatedApp();
 
-    expect(screen.getByTestId('home-screen')).toBeTruthy();
     fireEvent.press(screen.getByTestId('tab-missions'));
 
     await waitFor(() => expect(screen.getByTestId('missions-screen')).toBeTruthy());
@@ -19,7 +67,7 @@ describe('MINDSPACE Stage 1', () => {
   });
 
   it('responds when Pip is tapped', async () => {
-    const screen = render(<App />);
+    const screen = await renderAuthenticatedApp();
 
     fireEvent.press(screen.getByLabelText('Interact with Pip'));
 
@@ -29,7 +77,7 @@ describe('MINDSPACE Stage 1', () => {
   });
 
   it('navigates through every section and toggles reduced motion', async () => {
-    const screen = render(<App />);
+    const screen = await renderAuthenticatedApp();
     const destinations = [
       ['tab-insights', 'insights-screen'],
       ['tab-missions', 'missions-screen'],
@@ -50,5 +98,54 @@ describe('MINDSPACE Stage 1', () => {
     fireEvent(reducedMotionSwitch, 'onValueChange', true);
 
     expect(screen.getByTestId('reduced-motion-switch').props.value).toBe(true);
+  });
+
+  it('creates an account and persists mission progress', async () => {
+    mockRestoreSession.mockResolvedValue(null);
+    mockSignUp.mockImplementation(async (input) => ({
+      id: 'user-1',
+      email: input.email,
+      displayName: input.displayName,
+    }));
+    const screen = render(<App />);
+
+    await waitFor(() => expect(screen.getByTestId('auth-screen')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('auth-mode-sign-up'));
+    fireEvent.changeText(screen.getByTestId('display-name-input'), 'Alex');
+    fireEvent.changeText(screen.getByTestId('email-input'), 'alex@example.com');
+    fireEvent.changeText(screen.getByTestId('password-input'), 'password123');
+    fireEvent.press(screen.getByTestId('auth-submit'));
+
+    await waitFor(() => expect(screen.getByTestId('home-screen')).toBeTruthy());
+    expect(mockSignUp).toHaveBeenCalledWith({
+      email: 'alex@example.com',
+      password: 'password123',
+      displayName: 'Alex',
+    });
+
+    fireEvent.press(screen.getByTestId('tab-missions'));
+    await waitFor(() => expect(screen.getByTestId('missions-screen')).toBeTruthy());
+    fireEvent.press(screen.getByLabelText('Mark First focus complete'));
+
+    await waitFor(() =>
+      expect(mockSaveAppState).toHaveBeenCalledWith(
+        'user-1',
+        expect.objectContaining({
+          sparks: 140,
+          completedMissions: ['first-focus'],
+        }),
+      ),
+    );
+  });
+
+  it('signs out and returns to authentication', async () => {
+    const screen = await renderAuthenticatedApp();
+
+    fireEvent.press(screen.getByTestId('tab-profile'));
+    await waitFor(() => expect(screen.getByTestId('profile-screen')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('sign-out-button'));
+
+    await waitFor(() => expect(screen.getByTestId('auth-screen')).toBeTruthy());
+    expect(mockSignOut).toHaveBeenCalled();
   });
 });

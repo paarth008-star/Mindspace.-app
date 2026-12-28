@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { useAuth } from '../auth/AuthContext';
 import { Companion } from '../components/Companion';
 import { Header } from '../components/Header';
 import { Screen } from '../components/Screen';
@@ -8,7 +10,22 @@ import { useAppState } from '../state/AppState';
 import { cardShadow, colors, radii, spacing } from '../theme';
 
 export function ProfileScreen() {
-  const { displayName, reducedMotion, setReducedMotion } = useAppState();
+  const { user, signOut } = useAuth();
+  const { displayName, reducedMotion, setReducedMotion, persistenceError } = useAppState();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
+  async function handleSignOut() {
+    setIsSigningOut(true);
+    setSignOutError(null);
+    try {
+      await signOut();
+    } catch {
+      setSignOutError('Could not sign out cleanly. Please try again.');
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
 
   return (
     <Screen testID="profile-screen">
@@ -17,8 +34,9 @@ export function ProfileScreen() {
       <View style={styles.profileCard}>
         <Companion size={96} animate={!reducedMotion} />
         <View style={styles.profileCopy}>
-          <Text style={styles.profileEyebrow}>LOCAL EXPLORER</Text>
+          <Text style={styles.profileEyebrow}>DEVICE ACCOUNT</Text>
           <Text style={styles.profileName}>{displayName}</Text>
+          <Text style={styles.profileEmail}>{user?.email}</Text>
           <View style={styles.companionBadge}>
             <Ionicons name="leaf-outline" size={14} color={colors.primaryDark} />
             <Text style={styles.companionBadgeText}>Pip · Gentle companion</Text>
@@ -46,20 +64,43 @@ export function ProfileScreen() {
           />
         </View>
       </View>
+      {persistenceError ? (
+        <Text accessibilityRole="alert" style={styles.persistenceError}>
+          Changes could not be saved to this device. Please try again.
+        </Text>
+      ) : null}
+
+      <Pressable
+        accessibilityRole="button"
+        disabled={isSigningOut}
+        onPress={handleSignOut}
+        style={[styles.signOutButton, isSigningOut && styles.disabled]}
+        testID="sign-out-button"
+      >
+        {isSigningOut ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : (
+          <>
+            <Ionicons name="log-out-outline" size={20} color={colors.primary} />
+            <Text style={styles.signOutText}>Sign out</Text>
+          </>
+        )}
+      </Pressable>
+      {signOutError ? <Text style={styles.signOutError}>{signOutError}</Text> : null}
 
       <Text style={styles.sectionTitle}>Privacy</Text>
       <View style={styles.privacyCard}>
         <Ionicons name="shield-checkmark-outline" size={26} color={colors.primary} />
         <View style={styles.privacyCopy}>
-          <Text style={styles.privacyTitle}>Your data stays yours</Text>
+          <Text style={styles.privacyTitle}>Your data stays on this device</Text>
           <Text style={styles.privacyText}>
-            Stage 1 keeps interactions in memory only. Accounts, encrypted persistence, and
-            optional cloud sync arrive in Stage 2.
+            Your account and progress are stored in SQLite. Session tokens are kept in SecureStore.
+            Cloud sync is not configured.
           </Text>
         </View>
       </View>
 
-      <Text style={styles.version}>MINDSPACE 1.0 · Stage 1</Text>
+      <Text style={styles.version}>MINDSPACE 1.0 · Stage 2</Text>
     </Screen>
   );
 }
@@ -87,6 +128,11 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 24,
     fontWeight: '800',
+    marginTop: spacing.xs,
+  },
+  profileEmail: {
+    color: colors.muted,
+    fontSize: 13,
     marginTop: spacing.xs,
   },
   companionBadge: {
@@ -144,6 +190,38 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 13,
     marginTop: spacing.xs,
+  },
+  persistenceError: {
+    color: '#B54856',
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: spacing.md,
+  },
+  signOutButton: {
+    minHeight: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderColor: colors.primarySoft,
+    borderWidth: 1,
+    borderRadius: radii.md,
+    marginTop: spacing.lg,
+  },
+  disabled: {
+    opacity: 0.6,
+  },
+  signOutText: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  signOutError: {
+    color: '#B54856',
+    fontSize: 13,
+    textAlign: 'center',
+    marginTop: spacing.sm,
   },
   privacyCard: {
     flexDirection: 'row',

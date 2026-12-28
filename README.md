@@ -4,9 +4,11 @@ Feed your focus. Grow your world.
 
 MINDSPACE is a gamified digital-wellbeing app combining a virtual companion, an evolving universe, screen-time insights, and interactive focus challenges.
 
-## Stage 1
+## Stages 1–2
 
-The current branch contains the Expo and TypeScript architecture, original SVG companion artwork, a five-section navigation shell, and working local companion and mission interactions.
+The current branch contains the Expo and TypeScript architecture, original SVG companion artwork, five-section navigation, and working companion and mission interactions.
+
+Stage 2 adds device-local email accounts, salted password hashing, SecureStore-backed sessions, and SQLite persistence for each user’s progress and settings. Accounts are local to the device; cloud sync is not configured.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the stack, platform limitations, privacy approach, and roadmap.
 

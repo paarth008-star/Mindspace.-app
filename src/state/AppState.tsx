@@ -1,5 +1,7 @@
-import { ReactNode, createContext, useContext, useMemo, useReducer } from 'react';
+import { ReactNode, createContext, useContext, useEffect, useMemo, useReducer, useState } from 'react';
 
+import { useAuth } from '../auth/AuthContext';
+import { PersistedAppState, loadAppState, saveAppState } from '../database/appState';
 import { MissionId, missions } from '../data/missions';
 
 const companionMessages = [
@@ -10,17 +12,14 @@ const companionMessages = [
   'Pip is proud of your intention.',
 ] as const;
 
-type State = {
-  sparks: number;
-  completedMissions: MissionId[];
-  messageIndex: number;
-  reducedMotion: boolean;
-};
+type State = PersistedAppState;
 
 type Action =
   | { type: 'toggleMission'; id: MissionId }
   | { type: 'interactCompanion' }
-  | { type: 'setReducedMotion'; value: boolean };
+  | { type: 'setReducedMotion'; value: boolean }
+  | { type: 'hydrate'; state: State }
+  | { type: 'reset' };
 
 const initialState: State = {
   sparks: 120,
@@ -50,12 +49,18 @@ function reducer(state: State, action: Action): State {
       return { ...state, messageIndex: state.messageIndex + 1 };
     case 'setReducedMotion':
       return { ...state, reducedMotion: action.value };
+    case 'hydrate':
+      return action.state;
+    case 'reset':
+      return initialState;
   }
 }
 
 type AppStateValue = State & {
   displayName: string;
   companionMessage: string;
+  isStateLoaded: boolean;
+  persistenceError: boolean;
   toggleMission: (id: MissionId) => void;
   interactWithCompanion: () => void;
   setReducedMotion: (value: boolean) => void;
@@ -64,19 +69,74 @@ type AppStateValue = State & {
 const AppContext = createContext<AppStateValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const userId = user?.id;
   const [state, dispatch] = useReducer(reducer, initialState);
+  const [isStateLoaded, setIsStateLoaded] = useState(false);
+  const [persistenceError, setPersistenceError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setPersistenceError(false);
+
+    if (!userId) {
+      dispatch({ type: 'reset' });
+      setIsStateLoaded(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setIsStateLoaded(false);
+    loadAppState(userId)
+      .then((storedState) => {
+        if (active) {
+          dispatch({ type: 'hydrate', state: storedState ?? initialState });
+          setIsStateLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          dispatch({ type: 'hydrate', state: initialState });
+          setPersistenceError(true);
+          setIsStateLoaded(true);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId || !isStateLoaded) {
+      return;
+    }
+
+    let active = true;
+    saveAppState(userId, state).catch(() => {
+      if (active) {
+        setPersistenceError(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId, isStateLoaded, state]);
 
   const value = useMemo<AppStateValue>(
     () => ({
       ...state,
-      displayName: 'Explorer',
+      displayName: user?.displayName ?? 'Explorer',
       companionMessage: companionMessages[state.messageIndex % companionMessages.length],
+      isStateLoaded,
+      persistenceError,
       toggleMission: (id) => dispatch({ type: 'toggleMission', id }),
       interactWithCompanion: () => dispatch({ type: 'interactCompanion' }),
       setReducedMotion: (reducedMotion) =>
         dispatch({ type: 'setReducedMotion', value: reducedMotion }),
     }),
-    [state],
+    [state, user, isStateLoaded, persistenceError],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

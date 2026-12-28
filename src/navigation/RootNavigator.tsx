@@ -2,11 +2,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { ComponentProps } from 'react';
 
+import { useAuth } from '../auth/AuthContext';
+import { LoadingScreen } from '../components/LoadingScreen';
+import { AuthScreen } from '../screens/AuthScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { InsightsScreen } from '../screens/InsightsScreen';
 import { MissionsScreen } from '../screens/MissionsScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { SocialScreen } from '../screens/SocialScreen';
+import { useAppState } from '../state/AppState';
 import { cardShadow, colors, radii, spacing } from '../theme';
 import { RootTabParamList } from './types';
 
@@ -23,6 +27,16 @@ const icons: Record<keyof RootTabParamList, { active: IconName; inactive: IconNa
 };
 
 export function RootNavigator() {
+  const { user, isRestoring } = useAuth();
+  const { isStateLoaded } = useAppState();
+
+  if (isRestoring || (user && !isStateLoaded)) {
+    return <LoadingScreen />;
+  }
+  if (!user) {
+    return <AuthScreen />;
+  }
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({

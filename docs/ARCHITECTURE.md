@@ -3,18 +3,28 @@
 ## Technology stack
 
 - React Native with Expo SDK 53 and TypeScript for an Android-first app that can run on iOS from the same codebase.
-- React Navigation for the five primary sections.
+- React Navigation for authentication and the five primary sections.
 - React Native SVG and Expo Linear Gradient for original vector artwork and animation.
-- A local-first state model for the interactive Stage 1 prototype.
-- A future cloud backend should use managed authentication and Postgres-compatible storage, with short-lived tokens kept in Expo SecureStore. Offline caching can use SQLite.
+- Expo SQLite for users, sessions, and per-user app state.
+- Expo SecureStore for raw session tokens and Expo Crypto for password hashing, salts, and token hashes.
 
 ## Application structure
 
-- `src/navigation`: bottom-tab navigation and typed routes.
-- `src/screens`: Home, Insights, Missions, Social, and Profile.
-- `src/components`: companion, universe artwork, and shared UI.
-- `src/state`: shared prototype state for missions, rewards, and companion interactions.
+- `src/auth`: authentication context, local account service, password hashing, and session handling.
+- `src/database`: SQLite schema and user, session, and app-state queries.
+- `src/navigation`: typed routes and authentication-aware navigation.
+- `src/screens`: authentication, Home, Insights, Missions, Social, and Profile.
+- `src/components`: companion, universe artwork, loading state, and shared UI.
+- `src/state`: shared state for missions, rewards, companion interactions, and persistence.
 - `src/theme`: color, spacing, shape, and elevation tokens.
+
+## Stage 2 local accounts
+
+Stage 2 uses a device-local authentication model because no cloud backend is configured. Email addresses are unique case-insensitively. Passwords are salted and hashed with iterated SHA-256 rather than stored as plaintext. Session tokens are random, stored raw only in SecureStore, and stored in SQLite only as SHA-256 hashes. Sessions expire after 30 days.
+
+The SQLite database contains `users`, `sessions`, and `app_state` tables. Missions, rewards, companion message state, and reduced-motion settings persist per user. Signing out deletes the current session and SecureStore token without deleting the account or progress.
+
+This model does not provide multi-device accounts, password recovery, cloud sync, or server-side authorization. Those require a managed backend in a later stage.
 
 ## Operating-system permissions and limits
 
@@ -22,11 +32,11 @@
 - Android cannot freely interrupt other apps merely because the user opened them. The proposed scroll-interruption feature needs a separate, carefully reviewed native accessibility or usage-access design and must remain optional.
 - iOS Screen Time reporting requires Apple's Screen Time APIs, a compliant app extension, and the appropriate entitlement. Arbitrary monitoring or interruption of other apps is not permitted.
 - Local notifications require user authorization. On Android 13 and later this includes `POST_NOTIFICATIONS`.
-- Stage 1 does not request usage access or collect screen-time data. Manual mission check-ins are the working alternative until native tracking is implemented.
+- Stages 1 and 2 do not request usage access or collect screen-time data. Manual mission check-ins are the working alternative until native tracking is implemented.
 
 ## MVP scope
 
-Stage 1 delivers the visual identity, companion artwork, five-section navigation, and working local interactions. Later stages add accounts and persistence, progression, focus sessions, native screen-time tracking, insights, social features, and subscriptions.
+Stage 1 delivers the visual identity, companion artwork, five-section navigation, and working local interactions. Stage 2 adds device-local authentication and persistent per-user data. Later stages add progression, focus sessions, native screen-time tracking, insights, social features, and subscriptions.
 
 ## Privacy
 
@@ -34,8 +44,8 @@ Collect only data required by features the user enables. Usage data should remai
 
 ## Roadmap
 
-1. Visual design and navigation.
-2. Authentication and persistent data.
+1. Visual design and navigation — complete.
+2. Authentication and persistent data — complete as a device-local MVP.
 3. Companion and universe progression.
 4. Missions, focus timers, and rewards.
 5. Supported screen-time tracking.
