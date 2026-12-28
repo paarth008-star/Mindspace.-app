@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "MINDSPACE",
+    "slug": "mindspace",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "mindspace",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F7F7FC",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.mindspace.mobile"
+    },
+    "android": {
+      "package": "app.mindspace.mobile",
+      "permissions": [
+        "android.permission.PACKAGE_USAGE_STATS"
+      ]
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-asset",
+      "expo-font",
+      "expo-sqlite",
+      "expo-secure-store"
+    ]
+  }
+}
