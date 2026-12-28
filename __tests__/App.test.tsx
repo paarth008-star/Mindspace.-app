@@ -176,6 +176,23 @@ describe('MINDSPACE', () => {
     );
   });
 
+  it('starts, pauses, and resumes a focus session', async () => {
+    const screen = await renderAuthenticatedApp();
+
+    fireEvent.press(screen.getByTestId('open-focus-timer'));
+    await waitFor(() => expect(screen.getByTestId('start-focus')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('start-focus'));
+
+    await waitFor(() => expect(screen.getByTestId('pause-focus')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('pause-focus'));
+
+    await waitFor(() => expect(screen.getByTestId('resume-focus')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('resume-focus'));
+
+    await waitFor(() => expect(screen.getByTestId('pause-focus')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('close-focus'));
+  });
+
   it('signs out and returns to authentication', async () => {
     const screen = await renderAuthenticatedApp();
 

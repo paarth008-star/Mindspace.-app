@@ -3,6 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { ComponentProps } from 'react';
 
 import { useAuth } from '../auth/AuthContext';
+import { FocusModal } from '../components/FocusModal';
 import { LoadingScreen } from '../components/LoadingScreen';
 import { AuthScreen } from '../screens/AuthScreen';
 import { HomeScreen } from '../screens/HomeScreen';
@@ -28,7 +29,7 @@ const icons: Record<keyof RootTabParamList, { active: IconName; inactive: IconNa
 
 export function RootNavigator() {
   const { user, isRestoring } = useAuth();
-  const { isStateLoaded } = useAppState();
+  const { isStateLoaded, isFocusOpen, closeFocus } = useAppState();
 
   if (isRestoring || (user && !isStateLoaded)) {
     return <LoadingScreen />;
@@ -38,7 +39,8 @@ export function RootNavigator() {
   }
 
   return (
-    <Tab.Navigator
+    <>
+      <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
         sceneStyle: { backgroundColor: colors.background },
@@ -97,6 +99,8 @@ export function RootNavigator() {
         component={ProfileScreen}
         options={{ tabBarButtonTestID: 'tab-profile' }}
       />
-    </Tab.Navigator>
+      </Tab.Navigator>
+      <FocusModal visible={isFocusOpen} onClose={closeFocus} />
+    </>
   );
 }

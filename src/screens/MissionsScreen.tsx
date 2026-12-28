@@ -38,7 +38,9 @@ function MissionRow({ mission, completed, onToggle }: MissionRowProps) {
         <Text style={styles.missionDescription}>{mission.description}</Text>
         <View style={styles.missionMeta}>
           <Text style={styles.missionDuration}>{mission.duration}</Text>
-          <Text style={styles.missionReward}>+{mission.reward} sparks</Text>
+          <Text style={styles.missionReward}>
+            +{mission.reward} sparks · +{mission.experience} XP
+          </Text>
         </View>
       </View>
       <Ionicons
@@ -51,7 +53,7 @@ function MissionRow({ mission, completed, onToggle }: MissionRowProps) {
 }
 
 export function MissionsScreen() {
-  const { sparks, completedMissions, toggleMission } = useAppState();
+  const { sparks, completedMissions, toggleMission, openFocus } = useAppState();
   const progress = completedMissions.length / missions.length;
 
   return (
@@ -83,6 +85,16 @@ export function MissionsScreen() {
         <ProgressBar value={progress} color={colors.mint} trackColor="rgba(255,255,255,0.22)" />
       </LinearGradient>
 
+      <Pressable
+        accessibilityRole="button"
+        onPress={openFocus}
+        style={styles.startFocusButton}
+        testID="missions-start-focus"
+      >
+        <Ionicons name="timer-outline" size={20} color={colors.white} />
+        <Text style={styles.startFocusText}>Start a focus session</Text>
+      </Pressable>
+
       <View style={styles.list}>
         {missions.map((mission) => (
           <MissionRow
@@ -97,8 +109,8 @@ export function MissionsScreen() {
       <View style={styles.note}>
         <Ionicons name="hand-left-outline" size={20} color={colors.primary} />
         <Text style={styles.noteText}>
-          Stage 1 uses manual check-ins. Automatic focus and app-away missions arrive with the
-          focus timer and native tracking stages.
+          Focus sessions of 25 minutes or more complete First focus automatically. Other
+          missions still use manual check-ins until native tracking arrives.
         </Text>
       </View>
     </Screen>
@@ -110,6 +122,21 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
     padding: spacing.xl,
     ...cardShadow,
+  },
+  startFocusButton: {
+    minHeight: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.primary,
+    borderRadius: radii.md,
+    marginTop: spacing.lg,
+  },
+  startFocusText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '800',
   },
   progressHeader: {
     flexDirection: 'row',

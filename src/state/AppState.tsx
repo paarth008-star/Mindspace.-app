@@ -1,17 +1,12 @@
 import { ReactNode, createContext, useContext, useEffect, useMemo, useReducer, useState } from 'react';
 
 import { useAuth } from '../auth/AuthContext';
-import { PersistedAppState, loadAppState, saveAppState } from '../database/appState';
+import { loadAppState, saveAppState } from '../database/appState';
 import { loadProgression, saveProgression } from '../database/progression';
-import { MissionId, missions } from '../data/missions';
-import {
-  AccessoryId,
-  DecorationId,
-  ProgressionState,
-  getCompanionLevel,
-  getExperienceProgress,
-  initialProgression,
-} from '../data/progression';
+import { MissionId } from '../data/missions';
+import { AccessoryId, DecorationId, getCompanionLevel, getExperienceProgress, initialProgression } from '../data/progression';
+import { initialFocusState } from '../data/focus';
+import { State, initialState, reducer } from './appReducer';
 
 const companionMessages = [
   'Pip is ready to grow with you.',
@@ -21,60 +16,6 @@ const companionMessages = [
   'Pip is proud of your intention.',
 ] as const;
 
-type State = PersistedAppState & ProgressionState;
-
-type Action =
-  | { type: 'toggleMission'; id: MissionId }
-  | { type: 'interactCompanion' }
-  | { type: 'setReducedMotion'; value: boolean }
-  | { type: 'setSelectedAccessory'; value: AccessoryId }
-  | { type: 'setSelectedDecoration'; value: DecorationId }
-  | { type: 'hydrate'; state: State }
-  | { type: 'reset' };
-
-const initialState: State = {
-  sparks: 120,
-  completedMissions: [],
-  messageIndex: 0,
-  reducedMotion: false,
-  ...initialProgression,
-};
-
-function reducer(state: State, action: Action): State {
-  switch (action.type) {
-    case 'toggleMission': {
-      const mission = missions.find((item) => item.id === action.id);
-      if (!mission) {
-        return state;
-      }
-      const isCompleted = state.completedMissions.includes(action.id);
-      const direction = isCompleted ? -1 : 1;
-      return {
-        ...state,
-        sparks: state.sparks + direction * mission.reward,
-        experience: Math.max(0, state.experience + direction * mission.experience),
-        blooms: Math.max(0, state.blooms + direction * mission.blooms),
-        completedMissions: isCompleted
-          ? state.completedMissions.filter((id) => id !== action.id)
-          : [...state.completedMissions, action.id],
-        messageIndex: isCompleted ? state.messageIndex : state.messageIndex + 1,
-      };
-    }
-    case 'interactCompanion':
-      return { ...state, messageIndex: state.messageIndex + 1 };
-    case 'setReducedMotion':
-      return { ...state, reducedMotion: action.value };
-    case 'setSelectedAccessory':
-      return { ...state, selectedAccessory: action.value };
-    case 'setSelectedDecoration':
-      return { ...state, selectedDecoration: action.value };
-    case 'hydrate':
-      return action.state;
-    case 'reset':
-      return initialState;
-  }
-}
-
 type AppStateValue = State & {
   displayName: string;
   companionMessage: string;
@@ -82,11 +23,18 @@ type AppStateValue = State & {
   experienceProgress: number;
   isStateLoaded: boolean;
   persistenceError: boolean;
+  isFocusOpen: boolean;
   toggleMission: (id: MissionId) => void;
   interactWithCompanion: () => void;
   setReducedMotion: (value: boolean) => void;
   setSelectedAccessory: (value: AccessoryId) => void;
   setSelectedDecoration: (value: DecorationId) => void;
+  startFocus: (durationMinutes: number) => void;
+  pauseFocus: () => void;
+  resumeFocus: () => void;
+  resetFocus: () => void;
+  openFocus: () => void;
+  closeFocus: () => void;
 };
 
 const AppContext = createContext<AppStateValue | null>(null);
@@ -97,6 +45,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [isStateLoaded, setIsStateLoaded] = useState(false);
   const [persistenceError, setPersistenceError] = useState(false);
+  const [isFocusOpen, setIsFocusOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -119,6 +68,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             state: {
               ...(storedState ?? initialState),
               ...(storedProgression ?? initialProgression),
+              focus: initialFocusState,
             },
           });
           setIsStateLoaded(true);
@@ -136,6 +86,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
       active = false;
     };
   }, [userId]);
+
+  useEffect(() => {
+    if (state.focus.status !== 'running') {
+      return;
+    }
+
+    const tick = () => dispatch({ type: 'tickFocus', now: Date.now() });
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [state.focus.status, state.focus.endsAt]);
+
+  useEffect(() => {
+    if (state.focus.status === 'completed' && !state.focus.rewarded) {
+      dispatch({ type: 'awardFocusMission' });
+    }
+  }, [state.focus.status, state.focus.rewarded]);
 
   useEffect(() => {
     if (!userId || !isStateLoaded) {
@@ -162,6 +129,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       experienceProgress: getExperienceProgress(state.experience),
       isStateLoaded,
       persistenceError,
+      isFocusOpen,
       toggleMission: (id) => dispatch({ type: 'toggleMission', id }),
       interactWithCompanion: () => dispatch({ type: 'interactCompanion' }),
       setReducedMotion: (reducedMotion) =>
@@ -170,8 +138,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'setSelectedAccessory', value: selectedAccessory }),
       setSelectedDecoration: (selectedDecoration) =>
         dispatch({ type: 'setSelectedDecoration', value: selectedDecoration }),
+      startFocus: (durationMinutes) =>
+        dispatch({ type: 'startFocus', durationMinutes, now: Date.now() }),
+      pauseFocus: () => dispatch({ type: 'pauseFocus', now: Date.now() }),
+      resumeFocus: () => dispatch({ type: 'resumeFocus', now: Date.now() }),
+      resetFocus: () => dispatch({ type: 'resetFocus' }),
+      openFocus: () => setIsFocusOpen(true),
+      closeFocus: () => setIsFocusOpen(false),
     }),
-    [state, user, isStateLoaded, persistenceError],
+    [state, user, isStateLoaded, persistenceError, isFocusOpen],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

@@ -35,6 +35,7 @@ export function HomeScreen() {
     companionLevel,
     experienceProgress,
     interactWithCompanion,
+    openFocus,
   } = useAppState();
 
   return (
@@ -115,8 +116,9 @@ export function HomeScreen() {
       <View style={styles.actionRow}>
         <Pressable
           accessibilityRole="button"
-          onPress={() => navigation.navigate('Missions')}
+          onPress={openFocus}
           style={[styles.actionCard, styles.primaryAction]}
+          testID="open-focus-timer"
         >
           <Ionicons name="timer-outline" size={22} color={colors.white} />
           <Text style={styles.primaryActionText}>Focus mission</Text>
