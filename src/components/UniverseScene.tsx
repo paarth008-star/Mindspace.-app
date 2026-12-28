@@ -3,20 +3,30 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, {
   Circle,
   Ellipse,
+  G,
   Path,
   Rect,
 } from 'react-native-svg';
 
+import { AccessoryId, DecorationId } from '../data/progression';
 import { cardShadow, colors, radii, spacing } from '../theme';
 import { Companion } from './Companion';
 
 type UniverseSceneProps = {
   message: string;
   reducedMotion: boolean;
+  accessory: AccessoryId;
+  decoration: DecorationId;
   onInteract: () => void;
 };
 
-export function UniverseScene({ message, reducedMotion, onInteract }: UniverseSceneProps) {
+export function UniverseScene({
+  message,
+  reducedMotion,
+  accessory,
+  decoration,
+  onInteract,
+}: UniverseSceneProps) {
   return (
     <LinearGradient
       colors={['#E9EDFF', '#F7F0FF']}
@@ -43,9 +53,41 @@ export function UniverseScene({ message, reducedMotion, onInteract }: UniverseSc
         <Path d="M194 130l32-28 32 28Z" fill="#F2A65A" />
         <Rect x="220" y="146" width="14" height="22" rx="4" fill="#7163D9" />
         <Circle cx="230" cy="157" r="1.5" fill="#FFFFFF" />
-        <Circle cx="158" cy="174" r="5" fill="#FFB87A" />
-        <Circle cx="158" cy="174" r="2" fill="#FFF4E8" />
-        <Circle cx="178" cy="180" r="4" fill="#B7AAF8" />
+        {decoration === 'flowers' ? (
+          <G>
+            <Circle cx="158" cy="174" r="5" fill="#FFB87A" />
+            <Circle cx="158" cy="174" r="2" fill="#FFF4E8" />
+            <Circle cx="178" cy="180" r="4" fill="#B7AAF8" />
+          </G>
+        ) : null}
+        {decoration === 'lantern' ? (
+          <G>
+            <Circle cx="183" cy="154" r="14" fill="#FFD98E" opacity={0.25} />
+            <Rect x="174" y="142" width="18" height="24" rx="6" fill="#FFD98E" />
+            <Path d="M183 142v-12" stroke="#9A6B4F" strokeWidth="3" strokeLinecap="round" />
+          </G>
+        ) : null}
+        {decoration === 'windmill' ? (
+          <G>
+            <Rect x="266" y="142" width="6" height="30" rx="3" fill="#9A6B4F" />
+            <Path
+              d="M269 138l-20-20M269 138l20-20M269 138l-20 20M269 138l20 20"
+              stroke="#B7AAF8"
+              strokeWidth="5"
+              strokeLinecap="round"
+            />
+            <Circle cx="269" cy="138" r="5" fill="#FFD98E" />
+          </G>
+        ) : null}
+        {decoration === 'arch' ? (
+          <Path
+            d="M190 168v-38c0-28 64-28 64 0v38"
+            stroke="#F2A65A"
+            strokeWidth="8"
+            strokeLinecap="round"
+            fill="none"
+          />
+        ) : null}
       </Svg>
       <View style={styles.messageLayer} pointerEvents="none">
         <View style={styles.messageBubble}>
@@ -59,7 +101,7 @@ export function UniverseScene({ message, reducedMotion, onInteract }: UniverseSc
           onPress={onInteract}
           style={styles.companionButton}
         >
-          <Companion size={150} animate={!reducedMotion} />
+          <Companion size={150} animate={!reducedMotion} accessory={accessory} />
         </Pressable>
       </View>
     </LinearGradient>

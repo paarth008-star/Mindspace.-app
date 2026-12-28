@@ -38,6 +38,14 @@ async function openDatabase() {
       reduced_motion INTEGER NOT NULL,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
+    CREATE TABLE IF NOT EXISTS progression (
+      user_id TEXT PRIMARY KEY NOT NULL,
+      experience INTEGER NOT NULL,
+      blooms INTEGER NOT NULL,
+      selected_accessory TEXT NOT NULL,
+      selected_decoration TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
   `);
   return database;
 }

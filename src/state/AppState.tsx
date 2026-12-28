@@ -2,7 +2,16 @@ import { ReactNode, createContext, useContext, useEffect, useMemo, useReducer, u
 
 import { useAuth } from '../auth/AuthContext';
 import { PersistedAppState, loadAppState, saveAppState } from '../database/appState';
+import { loadProgression, saveProgression } from '../database/progression';
 import { MissionId, missions } from '../data/missions';
+import {
+  AccessoryId,
+  DecorationId,
+  ProgressionState,
+  getCompanionLevel,
+  getExperienceProgress,
+  initialProgression,
+} from '../data/progression';
 
 const companionMessages = [
   'Pip is ready to grow with you.',
@@ -12,12 +21,14 @@ const companionMessages = [
   'Pip is proud of your intention.',
 ] as const;
 
-type State = PersistedAppState;
+type State = PersistedAppState & ProgressionState;
 
 type Action =
   | { type: 'toggleMission'; id: MissionId }
   | { type: 'interactCompanion' }
   | { type: 'setReducedMotion'; value: boolean }
+  | { type: 'setSelectedAccessory'; value: AccessoryId }
+  | { type: 'setSelectedDecoration'; value: DecorationId }
   | { type: 'hydrate'; state: State }
   | { type: 'reset' };
 
@@ -26,6 +37,7 @@ const initialState: State = {
   completedMissions: [],
   messageIndex: 0,
   reducedMotion: false,
+  ...initialProgression,
 };
 
 function reducer(state: State, action: Action): State {
@@ -36,9 +48,12 @@ function reducer(state: State, action: Action): State {
         return state;
       }
       const isCompleted = state.completedMissions.includes(action.id);
+      const direction = isCompleted ? -1 : 1;
       return {
         ...state,
-        sparks: state.sparks + (isCompleted ? -mission.reward : mission.reward),
+        sparks: state.sparks + direction * mission.reward,
+        experience: Math.max(0, state.experience + direction * mission.experience),
+        blooms: Math.max(0, state.blooms + direction * mission.blooms),
         completedMissions: isCompleted
           ? state.completedMissions.filter((id) => id !== action.id)
           : [...state.completedMissions, action.id],
@@ -49,6 +64,10 @@ function reducer(state: State, action: Action): State {
       return { ...state, messageIndex: state.messageIndex + 1 };
     case 'setReducedMotion':
       return { ...state, reducedMotion: action.value };
+    case 'setSelectedAccessory':
+      return { ...state, selectedAccessory: action.value };
+    case 'setSelectedDecoration':
+      return { ...state, selectedDecoration: action.value };
     case 'hydrate':
       return action.state;
     case 'reset':
@@ -59,11 +78,15 @@ function reducer(state: State, action: Action): State {
 type AppStateValue = State & {
   displayName: string;
   companionMessage: string;
+  companionLevel: number;
+  experienceProgress: number;
   isStateLoaded: boolean;
   persistenceError: boolean;
   toggleMission: (id: MissionId) => void;
   interactWithCompanion: () => void;
   setReducedMotion: (value: boolean) => void;
+  setSelectedAccessory: (value: AccessoryId) => void;
+  setSelectedDecoration: (value: DecorationId) => void;
 };
 
 const AppContext = createContext<AppStateValue | null>(null);
@@ -88,10 +111,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     setIsStateLoaded(false);
-    loadAppState(userId)
-      .then((storedState) => {
+    Promise.all([loadAppState(userId), loadProgression(userId)])
+      .then(([storedState, storedProgression]) => {
         if (active) {
-          dispatch({ type: 'hydrate', state: storedState ?? initialState });
+          dispatch({
+            type: 'hydrate',
+            state: {
+              ...(storedState ?? initialState),
+              ...(storedProgression ?? initialProgression),
+            },
+          });
           setIsStateLoaded(true);
         }
       })
@@ -114,7 +143,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     let active = true;
-    saveAppState(userId, state).catch(() => {
+    Promise.all([saveAppState(userId, state), saveProgression(userId, state)]).catch(() => {
       if (active) {
         setPersistenceError(true);
       }
@@ -129,12 +158,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ...state,
       displayName: user?.displayName ?? 'Explorer',
       companionMessage: companionMessages[state.messageIndex % companionMessages.length],
+      companionLevel: getCompanionLevel(state.experience),
+      experienceProgress: getExperienceProgress(state.experience),
       isStateLoaded,
       persistenceError,
       toggleMission: (id) => dispatch({ type: 'toggleMission', id }),
       interactWithCompanion: () => dispatch({ type: 'interactCompanion' }),
       setReducedMotion: (reducedMotion) =>
         dispatch({ type: 'setReducedMotion', value: reducedMotion }),
+      setSelectedAccessory: (selectedAccessory) =>
+        dispatch({ type: 'setSelectedAccessory', value: selectedAccessory }),
+      setSelectedDecoration: (selectedDecoration) =>
+        dispatch({ type: 'setSelectedDecoration', value: selectedDecoration }),
     }),
     [state, user, isStateLoaded, persistenceError],
   );

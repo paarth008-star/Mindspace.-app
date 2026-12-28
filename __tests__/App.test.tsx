@@ -9,6 +9,7 @@ import {
 } from '../src/auth/authService';
 import type { AuthUser } from '../src/auth/authService';
 import { loadAppState, saveAppState } from '../src/database/appState';
+import { loadProgression, saveProgression } from '../src/database/progression';
 
 jest.mock('../src/auth/authService', () => ({
   restoreSession: jest.fn(),
@@ -22,12 +23,19 @@ jest.mock('../src/database/appState', () => ({
   saveAppState: jest.fn(),
 }));
 
+jest.mock('../src/database/progression', () => ({
+  loadProgression: jest.fn(),
+  saveProgression: jest.fn(),
+}));
+
 const mockRestoreSession = restoreSession as jest.MockedFunction<typeof restoreSession>;
 const mockSignIn = signIn as jest.MockedFunction<typeof signIn>;
 const mockSignOut = signOut as jest.MockedFunction<typeof signOut>;
 const mockSignUp = signUp as jest.MockedFunction<typeof signUp>;
 const mockLoadAppState = loadAppState as jest.MockedFunction<typeof loadAppState>;
 const mockSaveAppState = saveAppState as jest.MockedFunction<typeof saveAppState>;
+const mockLoadProgression = loadProgression as jest.MockedFunction<typeof loadProgression>;
+const mockSaveProgression = saveProgression as jest.MockedFunction<typeof saveProgression>;
 
 const testUser: AuthUser = {
   id: 'user-1',
@@ -50,6 +58,8 @@ describe('MINDSPACE', () => {
     mockSignUp.mockResolvedValue(testUser);
     mockLoadAppState.mockResolvedValue(null);
     mockSaveAppState.mockResolvedValue(undefined);
+    mockLoadProgression.mockResolvedValue(null);
+    mockSaveProgression.mockResolvedValue(undefined);
   });
 
   it('navigates to missions and checks off a mission', async () => {
@@ -134,6 +144,34 @@ describe('MINDSPACE', () => {
           sparks: 140,
           completedMissions: ['first-focus'],
         }),
+      ),
+    );
+    await waitFor(() =>
+      expect(mockSaveProgression).toHaveBeenCalledWith(
+        'user-1',
+        expect.objectContaining({ experience: 40, blooms: 2 }),
+      ),
+    );
+  });
+
+  it('selects unlocked companion accessories', async () => {
+    mockLoadProgression.mockResolvedValue({
+      experience: 100,
+      blooms: 4,
+      selectedAccessory: 'none',
+      selectedDecoration: 'flowers',
+    });
+    const screen = await renderAuthenticatedApp();
+
+    expect(screen.getByText('Pip · Level 2')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('customize-accessory'));
+    await waitFor(() => expect(screen.getByTestId('customization-star')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('customization-star'));
+
+    await waitFor(() =>
+      expect(mockSaveProgression).toHaveBeenCalledWith(
+        'user-1',
+        expect.objectContaining({ selectedAccessory: 'star' }),
       ),
     );
   });

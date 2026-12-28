@@ -9,12 +9,15 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 
+import { AccessoryId } from '../data/progression';
+
 type CompanionProps = {
   size?: number;
   animate?: boolean;
+  accessory?: AccessoryId;
 };
 
-export function Companion({ size = 160, animate = true }: CompanionProps) {
+export function Companion({ size = 160, animate = true, accessory = 'none' }: CompanionProps) {
   const float = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -96,6 +99,32 @@ export function Companion({ size = 160, animate = true }: CompanionProps) {
           fill="#FFD98E"
         />
         <Circle cx="158" cy="48" r="5" fill="#8FD9C0" />
+        {accessory === 'star' ? (
+          <Path
+            d="M151 62l4-10 4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"
+            fill="#FFD98E"
+          />
+        ) : null}
+        {accessory === 'halo' ? (
+          <Ellipse
+            cx="100"
+            cy="18"
+            rx="30"
+            ry="8"
+            stroke="#FFD98E"
+            strokeWidth="5"
+            fill="none"
+          />
+        ) : null}
+        {accessory === 'crown' ? (
+          <Path
+            d="M74 30l10-20 16 14 16-14 10 20Z"
+            fill="#FFD98E"
+            stroke="#F2A65A"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+        ) : null}
       </Svg>
     </Animated.View>
   );

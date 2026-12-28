@@ -5,6 +5,8 @@ export const missions = [
     description: 'Complete a 25-minute focus session',
     duration: '25 min',
     reward: 20,
+    experience: 40,
+    blooms: 2,
     icon: 'timer-outline',
   },
   {
@@ -13,6 +15,8 @@ export const missions = [
     description: 'Take an intentional 5-minute break',
     duration: '5 min',
     reward: 10,
+    experience: 20,
+    blooms: 1,
     icon: 'leaf-outline',
   },
   {
@@ -21,6 +25,8 @@ export const missions = [
     description: 'Complete three daily priorities',
     duration: 'Any time',
     reward: 30,
+    experience: 60,
+    blooms: 3,
     icon: 'checkbox-outline',
   },
   {
@@ -29,6 +35,8 @@ export const missions = [
     description: 'Spend 30 minutes away from distracting apps',
     duration: '30 min',
     reward: 25,
+    experience: 50,
+    blooms: 2,
     icon: 'moon-outline',
   },
 ] as const;

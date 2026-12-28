@@ -11,7 +11,8 @@
 ## Application structure
 
 - `src/auth`: authentication context, local account service, password hashing, and session handling.
-- `src/database`: SQLite schema and user, session, and app-state queries.
+- `src/database`: SQLite schema and user, session, app-state, and progression queries.
+- `src/data`: mission definitions and companion/universe progression rules.
 - `src/navigation`: typed routes and authentication-aware navigation.
 - `src/screens`: authentication, Home, Insights, Missions, Social, and Profile.
 - `src/components`: companion, universe artwork, loading state, and shared UI.
@@ -26,17 +27,21 @@ The SQLite database contains `users`, `sessions`, and `app_state` tables. Missio
 
 This model does not provide multi-device accounts, password recovery, cloud sync, or server-side authorization. Those require a managed backend in a later stage.
 
+## Stage 3 progression
+
+Missions award sparks, experience, and blooms. Every 100 experience points increases Pip’s level. The `progression` table persists experience, blooms, and the selected accessory and decoration per user. Accessories and decorations unlock at defined levels and can be changed from the Home screen. Missing or invalid saved customization values fall back to safe defaults.
+
 ## Operating-system permissions and limits
 
 - Android screen-time tracking requires a native usage-stats module and the special `PACKAGE_USAGE_STATS` app-op access grant. Expo Go cannot provide this capability; a development build and native module are required.
 - Android cannot freely interrupt other apps merely because the user opened them. The proposed scroll-interruption feature needs a separate, carefully reviewed native accessibility or usage-access design and must remain optional.
 - iOS Screen Time reporting requires Apple's Screen Time APIs, a compliant app extension, and the appropriate entitlement. Arbitrary monitoring or interruption of other apps is not permitted.
 - Local notifications require user authorization. On Android 13 and later this includes `POST_NOTIFICATIONS`.
-- Stages 1 and 2 do not request usage access or collect screen-time data. Manual mission check-ins are the working alternative until native tracking is implemented.
+- Stages 1–3 do not request usage access or collect screen-time data. Manual mission check-ins are the working alternative until native tracking is implemented.
 
 ## MVP scope
 
-Stage 1 delivers the visual identity, companion artwork, five-section navigation, and working local interactions. Stage 2 adds device-local authentication and persistent per-user data. Later stages add progression, focus sessions, native screen-time tracking, insights, social features, and subscriptions.
+Stage 1 delivers the visual identity, companion artwork, five-section navigation, and working local interactions. Stage 2 adds device-local authentication and persistent per-user data. Stage 3 adds companion evolution and unlockable universe customization. Later stages add focus sessions, native screen-time tracking, insights, social features, and subscriptions.
 
 ## Privacy
 
@@ -46,7 +51,7 @@ Collect only data required by features the user enables. Usage data should remai
 
 1. Visual design and navigation — complete.
 2. Authentication and persistent data — complete as a device-local MVP.
-3. Companion and universe progression.
+3. Companion and universe progression — complete.
 4. Missions, focus timers, and rewards.
 5. Supported screen-time tracking.
 6. Insights and personalization.
