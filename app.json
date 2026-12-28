@@ -12,7 +12,10 @@
       "bundleIdentifier": "app.mindspace.mobile"
     },
     "android": {
-      "package": "app.mindspace.mobile"
+      "package": "app.mindspace.mobile",
+      "permissions": [
+        "android.permission.PACKAGE_USAGE_STATS"
+      ]
     },
     "web": {
       "bundler": "metro"
